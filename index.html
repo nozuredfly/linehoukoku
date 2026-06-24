@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="日報集計">
+<meta name="theme-color" content="#1565c0">
+<title>農作業日報 Excel取込アプリ</title>
+<style>
+:root{
+  --blue:#1565c0;--blue-light:#1976d2;--blue-pale:#e3f2fd;--blue-mid:#bbdefb;
+  --green:#2e7d32;--amber:#f57f17;--red:#c62828;
+  --gray:#546e7a;--gray-light:#eceff1;--border:#90caf9;
+  --text:#0d1b2e;--font:'Hiragino Kaku Gothic ProN','Meiryo','Yu Gothic',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font);background:#e8f4fd;color:var(--text);min-height:100vh;padding-bottom:48px;}
+header{background:linear-gradient(135deg,#0d47a1,#1565c0,#1976d2);color:#fff;padding:16px 20px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 3px 10px rgba(0,0,0,.25);}
+header .icon{font-size:2rem;}
+header h1{font-size:1.3rem;font-weight:700;line-height:1.3;}
+header p{font-size:.78rem;opacity:.85;}
+.main{padding:16px;max-width:680px;margin:0 auto;}
+.card{background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.1);margin-bottom:16px;overflow:hidden;border:1.5px solid var(--border);}
+.card-header{background:var(--blue-pale);border-bottom:2px solid var(--blue-mid);padding:12px 16px;display:flex;align-items:center;gap:8px;}
+.card-header .ch-icon{font-size:1.3rem;}
+.card-header h2{font-size:1rem;font-weight:700;color:var(--blue);}
+.card-body{padding:16px;}
+.paste-area{width:100%;min-height:140px;padding:14px;font-size:1rem;border:2px dashed var(--border);border-radius:10px;background:#f8fbff;color:var(--text);font-family:var(--font);line-height:1.7;resize:vertical;-webkit-appearance:none;appearance:none;}
+.paste-area:focus{outline:none;border-color:var(--blue-light);box-shadow:0 0 0 3px rgba(25,118,210,.15);}
+.hint{font-size:.82rem;color:var(--gray);margin-top:6px;line-height:1.6;}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px;border:none;border-radius:10px;font-size:1.05rem;font-weight:700;cursor:pointer;font-family:var(--font);-webkit-tap-highlight-color:transparent;transition:all .15s;}
+.btn:active{transform:scale(.97);}
+.btn-blue{background:linear-gradient(135deg,#1976d2,#1565c0);color:#fff;box-shadow:0 4px 12px rgba(21,101,192,.3);}
+.btn-green{background:linear-gradient(135deg,#388e3c,#2e7d32);color:#fff;box-shadow:0 4px 12px rgba(46,125,50,.3);}
+.btn-amber{background:linear-gradient(135deg,#f9a825,#f57f17);color:#fff;box-shadow:0 4px 12px rgba(245,127,23,.3);}
+.btn-gray{background:var(--gray-light);color:var(--gray);border:2px solid #cfd8dc;}
+.btn-red{background:linear-gradient(135deg,#e53935,#c62828);color:#fff;}
+.btn-sm{padding:10px 16px;font-size:.9rem;border-radius:8px;width:auto;}
+.btn-row{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.form-grid .full{grid-column:1/-1;}
+.form-row label{display:block;font-size:.9rem;font-weight:700;color:var(--blue);margin-bottom:5px;}
+.form-row input,.form-row textarea{width:100%;padding:11px 13px;font-size:1rem;border:2px solid var(--border);border-radius:8px;background:#fff;color:var(--text);font-family:var(--font);-webkit-appearance:none;appearance:none;}
+.form-row input:focus,.form-row textarea:focus{outline:none;border-color:var(--blue-light);box-shadow:0 0 0 3px rgba(25,118,210,.15);}
+.form-row textarea{resize:vertical;min-height:72px;line-height:1.6;}
+.tsv-label{font-size:.85rem;font-weight:700;color:var(--blue);margin-bottom:6px;}
+.tsv-box{background:#f0f7ff;border:1.5px solid var(--blue-mid);border-radius:8px;padding:13px;font-size:.88rem;line-height:1.8;white-space:pre;overflow-x:auto;color:#0d1b2e;font-family:'Courier New',monospace;}
+.tsv-box.empty{color:#aaa;font-style:italic;font-family:var(--font);}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;}
+table{border-collapse:collapse;width:100%;min-width:640px;font-size:.88rem;}
+th{background:var(--blue-light);color:#fff;padding:10px;text-align:left;white-space:nowrap;border:1px solid #1565c0;}
+td{padding:9px 10px;border:1px solid #cfd8dc;vertical-align:top;white-space:nowrap;}
+tr:nth-child(even) td{background:#f0f7ff;}
+tr:hover td{background:#e3f2fd;}
+.row-del{width:36px;height:36px;background:#ffebee;border:none;border-radius:6px;color:var(--red);font-size:1.1rem;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.row-del:active{background:#ffcdd2;}
+.badge{display:inline-block;background:var(--blue-pale);color:var(--blue);font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:20px;border:1px solid var(--border);margin-left:8px;}
+.sep{height:1px;background:var(--blue-mid);margin:14px 0;}
+.toast{position:fixed;bottom:72px;left:50%;transform:translateX(-50%) translateY(20px);background:#0d47a1;color:#fff;padding:13px 22px;border-radius:30px;font-size:.95rem;font-weight:700;box-shadow:0 4px 16px rgba(0,0,0,.25);opacity:0;transition:all .3s;z-index:999;white-space:nowrap;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.no-data{text-align:center;padding:30px;color:#aaa;font-size:.95rem;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="icon">📊</div>
+  <div>
+    <h1>農作業日報 Excel取込アプリ</h1>
+    <p>LINEの日報 → 自動解析 → Excel／スプレッドシートへ</p>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- STEP1 -->
+  <div class="card">
+    <div class="card-header"><span class="ch-icon">📋</span><h2>STEP 1｜LINEの日報を貼り付け</h2></div>
+    <div class="card-body">
+      <textarea class="paste-area" id="pasteArea" placeholder="LINEに送られた日報テキストをここに貼り付けてください。
+
+🌾 農作業日報 🌾
+━━━━━━━━━━━━
+📅 作業日：2025年06月24日（火）
+👤 担当者：田中・鈴木
+👷 作業人数：3名
+━━━━━━━━━━━━
+🚜 作業名：田植え
+📍 地　区：東地区・南地区
+🔢 圃場番号：3号・7号
+━━━━━━━━━━━━
+👀 圃場観察報告：
+水位正常。生育順調。
+━━━━━━━━━━━━
+（新鮮組）"></textarea>
+      <p class="hint">※ 上記形式のテキストを貼り付けると各項目を自動で読み取ります</p>
+      <div class="btn-row">
+        <button class="btn btn-blue" id="btnParse">🔍 自動解析する</button>
+        <button class="btn btn-gray btn-sm" id="btnClearPaste">✕ クリア</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP2 -->
+  <div class="card">
+    <div class="card-header"><span class="ch-icon">✏️</span><h2>STEP 2｜内容を確認・編集</h2></div>
+    <div class="card-body">
+      <div class="form-grid">
+        <div class="form-row">
+          <label>📅 作業日</label>
+          <input type="date" id="fDate">
+        </div>
+        <div class="form-row">
+          <label>👷 作業人数</label>
+          <input type="text" id="fCount" placeholder="例）3名">
+        </div>
+        <div class="form-row full">
+          <label>👤 担当者名</label>
+          <input type="text" id="fWorker" placeholder="例）田中・鈴木">
+        </div>
+        <div class="form-row">
+          <label>🚜 作業名</label>
+          <input type="text" id="fWork" placeholder="例）田植え">
+        </div>
+        <div class="form-row">
+          <label>📍 地区</label>
+          <input type="text" id="fDistrict" placeholder="例）東地区・南地区">
+        </div>
+        <div class="form-row full">
+          <label>🔢 圃場番号</label>
+          <input type="text" id="fField" placeholder="例）3号・7号・12号">
+        </div>
+        <div class="form-row full">
+          <label>👀 圃場観察報告</label>
+          <textarea id="fObs" placeholder="例）水位正常。病害虫の発生なし。"></textarea>
+        </div>
+        <div class="form-row full">
+          <label>📝 メモ</label>
+          <textarea id="fMemo" placeholder="自由記入欄"></textarea>
+        </div>
+      </div>
+      <div class="sep"></div>
+      <button class="btn btn-green" id="btnAdd">➕ この内容を一覧に追加する</button>
+    </div>
+  </div>
+
+  <!-- STEP3 -->
+  <div class="card">
+    <div class="card-header"><span class="ch-icon">📤</span><h2>STEP 3｜1件だけコピー</h2></div>
+    <div class="card-body">
+      <p class="tsv-label">プレビュー（タブ区切り）</p>
+      <div class="tsv-box empty" id="tsvSingle">← STEP 2 で内容を入力してください</div>
+      <div class="btn-row" style="margin-top:12px;">
+        <button class="btn btn-amber btn-sm" id="btnCopySingleH">📋 項目あり でコピー</button>
+        <button class="btn btn-amber btn-sm" id="btnCopySingle">📋 項目なし でコピー</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP4 -->
+  <div class="card">
+    <div class="card-header">
+      <span class="ch-icon">🗂️</span><h2>STEP 4｜累積一覧</h2>
+      <span class="badge" id="rowCount">0件</span>
+    </div>
+    <div class="card-body">
+      <div class="tbl-wrap">
+        <table id="dataTable">
+          <thead><tr>
+            <th>作業日</th><th>担当者名</th><th>作業人数</th>
+            <th>作業名</th><th>地区</th><th>圃場番号</th><th>圃場観察報告</th><th>メモ</th><th></th>
+          </tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="no-data" id="noData">まだデータがありません。STEP 2 で追加してください。</div>
+      <div class="sep"></div>
+      <p class="tsv-label">全件プレビュー（タブ区切り）</p>
+      <div class="tsv-box empty" id="tsvAll">← 一覧にデータを追加してください</div>
+      <div class="btn-row" style="margin-top:12px;">
+        <button class="btn btn-green btn-sm" id="btnCopyAllH">📋 全件・項目あり でコピー</button>
+        <button class="btn btn-green btn-sm" id="btnCopyAll">📋 全件・項目なし でコピー</button>
+      </div>
+      <div style="margin-top:10px;">
+        <button class="btn btn-red btn-sm" id="btnClearAll">🗑️ 一覧をすべて削除</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+var HEADERS = ['作業日','担当者名','作業人数','作業名','地区','圃場番号','圃場観察報告','メモ'];
+var STORE_KEY = 'shinsen_excel_rows';
+var rows = [];
+
+(function(){
+  try{ var v=localStorage.getItem(STORE_KEY); if(v) rows=JSON.parse(v); }catch(e){}
+  renderTable(); updateTsvAll(); updateTsvSingle();
+})();
+
+function saveRows(){ try{ localStorage.setItem(STORE_KEY,JSON.stringify(rows)); }catch(e){} }
+
+// STEP1: 解析
+document.getElementById('btnParse').addEventListener('click',function(){
+  var txt=document.getElementById('pasteArea').value;
+  if(!txt.trim()){showToast('⚠️ テキストを貼り付けてください');return;}
+
+  function ex(pats,src){
+    for(var i=0;i<pats.length;i++){var m=src.match(pats[i]);if(m&&m[1])return m[1].trim();}
+    return '';
+  }
+
+  var dateRaw=ex([/作業日[：:]\s*(\d{4}年\d{1,2}月\d{1,2}日)/],txt);
+  var dateVal='';
+  if(dateRaw){var dm=dateRaw.match(/(\d{4})年(\d{1,2})月(\d{1,2})日/);if(dm)dateVal=dm[1]+'-'+dm[2].padStart(2,'0')+'-'+dm[3].padStart(2,'0');}
+  document.getElementById('fDate').value    = dateVal;
+  document.getElementById('fWorker').value  = ex([/担当者[：:]\s*([^\n]+)/],txt);
+  document.getElementById('fCount').value   = ex([/作業人数[：:]\s*([^\n]+)/],txt);
+  document.getElementById('fWork').value    = ex([/作業名[：:]\s*([^\n]+)/],txt);
+  document.getElementById('fDistrict').value= ex([/地[　\s]*区[：:]\s*([^\n]+)/],txt);
+  document.getElementById('fField').value   = ex([/圃場番号[：:]\s*([^\n]+)/],txt);
+  var obsM=txt.match(/圃場観察報告[：:][^\n]*\n([\s\S]*?)(?:━|（新鮮組）|$)/);
+  document.getElementById('fObs').value = obsM ? obsM[1].trim() : '';
+  document.getElementById('fMemo').value = '';
+
+  updateTsvSingle();
+  showToast('✅ 解析完了！内容を確認してください');
+});
+
+// クリアボタン（pasteArea）
+document.getElementById('btnClearPaste').addEventListener('click',function(){
+  document.getElementById('pasteArea').value='';
+  showToast('🔄 クリアしました');
+});
+
+// フォーム変化 → プレビュー更新
+['fDate','fCount','fWorker','fWork','fDistrict','fField','fObs','fMemo'].forEach(function(id){
+  var el=document.getElementById(id);
+  el.addEventListener('input',updateTsvSingle);
+  el.addEventListener('change',updateTsvSingle);
+});
+
+function getCurrentRow(){
+  return [
+    document.getElementById('fDate').value,
+    document.getElementById('fWorker').value,
+    document.getElementById('fCount').value,
+    document.getElementById('fWork').value,
+    document.getElementById('fDistrict').value,
+    document.getElementById('fField').value,
+    document.getElementById('fObs').value.replace(/\n/g,'／'),
+    document.getElementById('fMemo').value.replace(/\n/g,'／')
+  ];
+}
+
+function updateTsvSingle(){
+  var row=getCurrentRow();
+  var hasVal=row.some(function(v){return v.trim()!=='';});
+  var box=document.getElementById('tsvSingle');
+  if(!hasVal){box.textContent='← STEP 2 で内容を入力してください';box.classList.add('empty');return;}
+  box.textContent=HEADERS.join('\t')+'\n'+row.join('\t');
+  box.classList.remove('empty');
+}
+
+// 一覧に追加
+document.getElementById('btnAdd').addEventListener('click',function(){
+  var row=getCurrentRow();
+  if(!row[0]&&!row[3]){showToast('⚠️ 作業日または作業名を入力してください');return;}
+  rows.push(row); saveRows(); renderTable(); updateTsvAll();
+  showToast('✅ 一覧に追加しました（'+rows.length+'件）');
+});
+
+function renderTable(){
+  var tbody=document.getElementById('tableBody'); tbody.innerHTML='';
+  document.getElementById('noData').style.display=rows.length?'none':'block';
+  document.getElementById('rowCount').textContent=rows.length+'件';
+  rows.forEach(function(row,i){
+    var tr=document.createElement('tr');
+    row.forEach(function(val){
+      var td=document.createElement('td'); td.textContent=val; tr.appendChild(td);
+    });
+    var td2=document.createElement('td'); td2.style.textAlign='center';
+    var btn=document.createElement('button'); btn.className='row-del'; btn.textContent='✕'; btn.setAttribute('type','button');
+    btn.addEventListener('click',function(){
+      rows.splice(i,1); saveRows(); renderTable(); updateTsvAll(); showToast('🗑️ 削除しました');
+    });
+    td2.appendChild(btn); tr.appendChild(td2); tbody.appendChild(tr);
+  });
+}
+
+function updateTsvAll(){
+  var box=document.getElementById('tsvAll');
+  if(!rows.length){box.textContent='← 一覧にデータを追加してください';box.classList.add('empty');return;}
+  box.textContent=HEADERS.join('\t')+'\n'+rows.map(function(r){return r.join('\t');}).join('\n');
+  box.classList.remove('empty');
+}
+
+// コピー
+function doClipboard(txt){
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){showToast('✅ コピーしました！Excelに貼り付けてください');}).catch(function(){fallback(txt);});
+  } else { fallback(txt); }
+}
+function fallback(txt){
+  var ta=document.createElement('textarea'); ta.value=txt; ta.style.cssText='position:fixed;opacity:0;top:0;left:0;';
+  document.body.appendChild(ta); ta.focus(); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+  showToast('✅ コピーしました！Excelに貼り付けてください');
+}
+
+document.getElementById('btnCopySingleH').addEventListener('click',function(){
+  var row=getCurrentRow();
+  if(!row.some(function(v){return v.trim()!=='';})){showToast('⚠️ データがありません');return;}
+  doClipboard(HEADERS.join('\t')+'\n'+row.join('\t'));
+});
+document.getElementById('btnCopySingle').addEventListener('click',function(){
+  var row=getCurrentRow();
+  if(!row.some(function(v){return v.trim()!=='';})){showToast('⚠️ データがありません');return;}
+  doClipboard(row.join('\t'));
+});
+document.getElementById('btnCopyAllH').addEventListener('click',function(){
+  if(!rows.length){showToast('⚠️ データがありません');return;}
+  doClipboard(HEADERS.join('\t')+'\n'+rows.map(function(r){return r.join('\t');}).join('\n'));
+});
+document.getElementById('btnCopyAll').addEventListener('click',function(){
+  if(!rows.length){showToast('⚠️ データがありません');return;}
+  doClipboard(rows.map(function(r){return r.join('\t');}).join('\n'));
+});
+document.getElementById('btnClearAll').addEventListener('click',function(){
+  rows=[]; saveRows(); renderTable(); updateTsvAll(); showToast('🗑️ 一覧を削除しました');
+});
+
+var toastTimer;
+function showToast(msg){
+  var el=document.getElementById('toast'); el.textContent=msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){el.classList.remove('show');},2800);
+}
+</script>
+</body>
+</html>
